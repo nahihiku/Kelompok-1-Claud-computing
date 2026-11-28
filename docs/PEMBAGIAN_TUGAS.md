@@ -11,7 +11,7 @@ Dokumen ini membagi tanggung jawab Tugas Besar 1 (Komputasi Awan) secara seimban
 ## 1. Pembagian Peran (4 Anggota — Sesuai Panduan Tubes 1)
 
 ### Anggota 1 — MUH NAUFAL RABBANI MARUN (102062400038)
-**Peran: Tech Lead / Backend Engineer**
+**Peran: Tech Lead / Fullstack (Backend & Frontend)**
 
 Tanggung jawab utama:
 - Inisialisasi repository GitHub, mengundang seluruh anggota + akun dosen, dan mengaktifkan aturan kolaborasi (`main` hanya diubah lewat Pull Request).
@@ -22,15 +22,20 @@ Tanggung jawab utama:
   - Booking ruang dengan validasi anti-overlap (termasuk irisan sebagian), kapasitas peserta, serta jam operasional 08.00–21.00 dan durasi 1–8 jam (`POST /api/bookings`)
   - Pembatalan booking dengan perhitungan denda 50% jika kurang dari 2 jam sebelum mulai (`POST /api/bookings/{booking}/cancel`)
   - Endpoint kalender pemakaian ruang (`GET /api/calendar`)
+- Mengembangkan antarmuka web (Frontend Blade):
+  - Halaman daftar & form CRUD ruang meeting
+  - Form cek ketersediaan per tanggal, form booking, dan aksi pembatalan beserta info denda
+  - Halaman kalender pemakaian ruang agar seluruh fitur dapat didemokan rapi di browser
 - Melakukan code review dan merge PR dari anggota lain ke `main`.
 
 Target branch & PR:
 - `feat/setup-awal` (Minggu 1: kerangka Laravel, `/health`, migrasi, seeder, `BookingRuleService`)
-- `feat/room-crud` (Minggu 2–3: CRUD ruang lengkap + validasi)
+- `feat/room-crud` (Minggu 2–3: CRUD ruang backend + UI Blade)
 - `feat/booking-business-rules` (Minggu 3: booking, cek ketersediaan, pembatalan & denda 50%, endpoint kalender)
+- `feat/ui-booking-calendar` (Minggu 3: antarmuka form booking/batal, cek ketersediaan, dan kalender pemakaian ruang)
 
 Bukti di laporan:
-- Kode fitur inti & aturan bisnis, daftar PR yang dibuat/di-review/di-merge, dan riwayat commit.
+- Kode fitur inti, aturan bisnis, tampilan web/UI RuangKita, daftar PR yang dibuat/di-review/di-merge, dan riwayat commit.
 
 ---
 
@@ -91,14 +96,13 @@ Tanggung jawab utama:
   - Test tolak booking di luar jam operasional 08.00–21.00 atau durasi < 1 jam / > 8 jam
   - Test denda pembatalan 50% (< 2 jam sebelum mulai) vs 0% (>= 2 jam sebelum mulai)
   - Test cek ketersediaan per tanggal & kalender pemakaian ruang
-- Membantu merapikan antarmuka web Blade sederhana (form booking, cek ketersediaan, kalender pemakaian) agar fitur RuangKita dapat didemokan jelas di browser.
+- Melakukan pengujian end-to-end (API & UI browser) terhadap seluruh fitur yang dibangun Tech Lead/Fullstack.
 - Menjalankan dan mendokumentasikan skenario **Quality Gate (Uji Gagal–Pulih)**:
   - Membuat PR/commit yang sengaja membuat 1 test aturan bisnis gagal -> screenshot Jenkins berhenti merah di stage `Test` sementara container lama tetap berjalan -> memperbaiki kode via PR baru -> screenshot build kembali hijau.
 - Memelihara `README.md`, membuat diagram alur pipeline (`GitHub -> webhook -> Jenkins -> Docker Hub -> deploy`) & arsitektur container, mengompilasi seluruh screenshot bukti, serta menyusun laporan PDF `Kelompok1_RuangKita_TugasDevOps.pdf`.
 
 Target branch & PR:
 - `test/business-rules-suite` (Minggu 2–3: melengkapi Feature & Unit Tests untuk seluruh fitur & aturan bisnis)
-- `feat/ui-booking-calendar` (Minggu 3: tampilan web sederhana untuk demo fitur booking & kalender)
 - `test/quality-gate-demo` (Minggu 3: simulasi gagal-pulih pada stage Test)
 - `docs/readme-diagrams-report` (Minggu 4: pembaruan `README.md`, diagram pipeline/container, penyusunan laporan akhir)
 

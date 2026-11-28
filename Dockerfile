@@ -36,7 +36,23 @@ RUN composer install \
     --optimize-autoloader
 
 # =============================================================================
-# Stage 3: Test stage (used by Jenkins Quality Gate via --target test)
+# Stage 3: Frontend build (React + TypeScript + Tailwind CSS via Vite)
+# =============================================================================
+FROM node:22-alpine AS frontend
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY vite.config.js tsconfig.json components.json ./
+COPY resources ./resources
+COPY public ./public
+
+RUN npm run build
+
+# =============================================================================
+# Stage 4: Test stage (used by Jenkins Quality Gate via --target test)
 # =============================================================================
 FROM base AS test
 
@@ -58,7 +74,7 @@ RUN cp .env.example .env \
     && php artisan test --colors=never
 
 # =============================================================================
-# Stage 4: Production runtime image
+# Stage 5: Production runtime image
 # =============================================================================
 FROM base AS production
 
@@ -67,6 +83,7 @@ ENV APP_VERSION=${APP_VERSION}
 
 COPY --from=vendor /app/vendor ./vendor
 COPY . .
+COPY --from=frontend /app/public/build ./public/build
 
 RUN rm -rf tests \
     && cp docker/entrypoint.sh /usr/local/bin/entrypoint.sh \
