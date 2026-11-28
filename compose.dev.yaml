@@ -1,0 +1,13 @@
+# Local development override (for testing local Docker build in Minggu 1
+# before pushing images to Docker Hub via Jenkins).
+# Usage: docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+# Production/Jenkins deployment uses compose.yaml only (pulls image from Docker Hub).
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+      args:
+        APP_VERSION: local-dev
