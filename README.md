@@ -12,7 +12,7 @@ Aplikasi pemesanan ruang meeting di coworking space (**RuangKita**) yang dibangu
 | 1 | MUH NAUFAL RABBANI MARUN | 102062400038 | Tech Lead / Backend Engineer |
 | 2 | ALLFRIDHO PRIMA ANJAYNATA SARAGI | 102062400045 | DevOps Engineer |
 | 3 | ANDIKA CANDRA KURNIAWAN | 102062400129 | Container Engineer |
-| 4 | NADHIF (Lengkapi Nama Lengkap) | (Lengkapi NIM) | QA Engineer & Tech Writer |
+| 4 | NADHIF (Lengkapi Nama Lengkap) | 102062400016 | QA Engineer & Tech Writer |
 
 Detail pembagian tugas, daftar branch/PR, dan jadwal Minggu 1–4 tersedia di [docs/PEMBAGIAN_TUGAS.md](docs/PEMBAGIAN_TUGAS.md).
 
