@@ -9,7 +9,7 @@ Aplikasi pemesanan ruang meeting di coworking space (**RuangKita**) yang dibangu
 
 | No | Nama | NIM | Peran Utama |
 |----|------|-----|-------------|
-| 1 | MUH NAUFAL RABBANI MARUN | 102062400038 | Tech Lead / Backend Engineer |
+| 1 | MUH NAUFAL RABBANI MARUN | 102062400038 | Tech Lead / Fullstack (Backend & Frontend) |
 | 2 | ALLFRIDHO PRIMA ANJAYNATA SARAGI | 102062400045 | DevOps Engineer |
 | 3 | ANDIKA CANDRA KURNIAWAN | 102062400129 | Container Engineer |
 | 4 | NADHIF (Lengkapi Nama Lengkap) | (Lengkapi NIM) | QA Engineer & Tech Writer |
@@ -18,9 +18,10 @@ Detail pembagian tugas, daftar branch/PR, dan jadwal Minggu 1–4 tersedia di [d
 
 ## Tech Stack
 
-- **Backend & Web Framework**: Laravel 12 (PHP 8.2, kompatibel dengan Azure App Service untuk Tugas Besar 2)
+- **Backend**: Laravel 12 (PHP 8.2, kompatibel dengan Azure App Service untuk Tugas Besar 2)
+- **Frontend**: React 19 + TypeScript + Tailwind CSS v4 + struktur shadcn (`resources/js/components/ui`, `motion`, `lucide-react`) dibundle dengan Vite 7
 - **Database**: MySQL 8.0 (production/Docker) dan SQLite in-memory (automated test PHPUnit)
-- **Containerization**: Docker multi-stage build (`php:8.2-apache`, `composer:2`) + Docker Compose (`compose.yaml`)
+- **Containerization**: Docker multi-stage build (`php:8.2-apache`, `composer:2`, `node:22-alpine`) + Docker Compose (`compose.yaml`)
 - **CI/CD**: Jenkins Pipeline (`Jenkinsfile`), GitHub Webhook via Ngrok, Docker Hub Registry
 
 ## Fitur Wajib & Aturan Bisnis (K10)
@@ -69,13 +70,16 @@ Jenkins Pipeline (6 Stages)
 ### Opsi 1: Lokal dengan PHP & SQLite (Pengembangan Cepat)
 ```bash
 composer install
+npm install
 cp .env.example .env
 # Ubah DB_CONNECTION=sqlite pada .env lokal Anda (jangan commit .env)
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
 php artisan test
+npm run build
 php artisan serve
+# Atau untuk hot-reload UI saat ngoding: npm run dev (di terminal terpisah)
 ```
 
 ### Opsi 2: Uji Container Lokal (Minggu ke-1 sebelum Docker Hub aktif)
