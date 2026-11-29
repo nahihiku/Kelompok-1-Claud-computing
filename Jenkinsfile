@@ -80,10 +80,34 @@ pipeline {
                             '''
                         } else {
                             powershell '''
-                                $ErrorActionPreference = "Stop"
-                                echo $env:DOCKER_PASS | docker login -u $env:DOCKER_USER --password-stdin
-                                docker push "$($env:IMAGE):$($env:TAG)"
-                                docker push "$($env:IMAGE):latest"
+                                $ErrorActionPreference = "Continue"
+                                $configDir = Join-Path $env:WORKSPACE ".docker-auth-tmp"
+                                try {
+                                    New-Item -ItemType Directory -Force -Path $configDir | Out-Null
+                                    $pair = "$($env:DOCKER_USER):$($env:DOCKER_PASS)"
+                                    $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($pair))
+                                    $config = @{
+                                        auths = @{
+                                            "https://index.docker.io/v1/" = @{
+                                                auth = $auth
+                                            }
+                                        }
+                                    } | ConvertTo-Json -Depth 5
+                                    $configPath = Join-Path $configDir "config.json"
+                                    [System.IO.File]::WriteAllText($configPath, $config, (New-Object System.Text.UTF8Encoding($false)))
+                                    $env:DOCKER_CONFIG = $configDir
+
+                                    docker push "$($env:IMAGE):$($env:TAG)"
+                                    if ($LASTEXITCODE -ne 0) { throw "Docker push tag $($env:TAG) gagal." }
+
+                                    docker push "$($env:IMAGE):latest"
+                                    if ($LASTEXITCODE -ne 0) { throw "Docker push tag latest gagal." }
+                                } finally {
+                                    $env:DOCKER_CONFIG = $null
+                                    if (Test-Path $configDir) {
+                                        Remove-Item -Recurse -Force $configDir -ErrorAction SilentlyContinue
+                                    }
+                                }
                             '''
                         }
                     }
@@ -103,7 +127,7 @@ pipeline {
                             ).trim()
                         } else {
                             currentImage = powershell(
-                                script: "docker inspect --format='{{.Config.Image}}' ${APP_NAME} 2>`$null",
+                                script: "\$out = docker inspect --format='{{.Config.Image}}' ${APP_NAME} 2>\$null; if (\$LASTEXITCODE -eq 0) { \$out }; exit 0",
                                 returnStdout: true
                             ).trim()
                         }
@@ -127,13 +151,15 @@ pipeline {
                             '''
                         } else {
                             powershell '''
-                                $ErrorActionPreference = "Stop"
+                                $ErrorActionPreference = "Continue"
                                 Copy-Item -Force $env:ENV_FILE .env
                                 $env:DOCKER_IMAGE = $env:IMAGE
                                 $env:IMAGE_TAG = $env:TAG
                                 $env:APP_VERSION = $env:TAG
                                 docker compose pull app
+                                if ($LASTEXITCODE -ne 0) { throw "docker compose pull app gagal." }
                                 docker compose up -d
+                                if ($LASTEXITCODE -ne 0) { throw "docker compose up -d gagal." }
                             '''
                         }
                     }
@@ -211,16 +237,18 @@ pipeline {
                             '''
                         } else {
                             powershell '''
-                                $ErrorActionPreference = "Stop"
+                                $ErrorActionPreference = "Continue"
                                 Copy-Item -Force $env:ENV_FILE .env
                                 $env:DOCKER_IMAGE = $env:IMAGE
                                 $env:IMAGE_TAG = $env:PREVIOUS_TAG
                                 $env:APP_VERSION = $env:PREVIOUS_TAG
                                 docker compose pull app
+                                if ($LASTEXITCODE -ne 0) { throw "Rollback pull gagal." }
                                 docker compose up -d
+                                if ($LASTEXITCODE -ne 0) { throw "Rollback up -d gagal." }
                                 Start-Sleep -Seconds 10
                                 Write-Host "Verifying /health after rollback:"
-                                $res = Invoke-RestMethod -Uri $env:HEALTH_URL -TimeoutSec 5
+                                $res = Invoke-RestMethod -Uri $env:HEALTH_URL -TimeoutSec 5 -ErrorAction Stop
                                 Write-Host ($res | ConvertTo-Json -Compress)
                                 Write-Host "AUTO-ROLLBACK SUKSES: Aplikasi kembali ke tag $($env:PREVIOUS_TAG)."
                             '''
@@ -238,7 +266,7 @@ pipeline {
                 if (isUnix()) {
                     sh 'rm -f .env && docker logout || true'
                 } else {
-                    powershell 'Remove-Item -Force -ErrorAction SilentlyContinue .env; docker logout'
+                    powershell 'Remove-Item -Force -ErrorAction SilentlyContinue .env; docker logout 2>$null; exit 0'
                 }
             }
         }
