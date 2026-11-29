@@ -15,6 +15,7 @@ class Booking extends Model
 
     protected $fillable = [
         'booking_code',
+        'user_id',
         'room_id',
         'booker_name',
         'booker_email',
@@ -45,5 +46,10 @@ class Booking extends Model
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

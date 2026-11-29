@@ -12,6 +12,10 @@
     --foreground: #131a15;
     --card: #fdfdfc;
     --card-foreground: #131a15;
+    --primary: #1d7347;
+    --primary-foreground: #f2f8f4;
+    --secondary: #dfe5e0;
+    --secondary-foreground: #131a15;
     --muted: #f5f6f5;
     --muted-foreground: #646d67;
     --border: #e3e7e4;
@@ -23,6 +27,10 @@
     --foreground: #e7eee9;
     --card: #172019;
     --card-foreground: #e7eee9;
+    --primary: #2a8a58;
+    --primary-foreground: #f2f8f4;
+    --secondary: #1e2921;
+    --secondary-foreground: #e7eee9;
     --muted: #111712;
     --muted-foreground: #9ba69f;
     --border: #243029;
@@ -35,8 +43,157 @@
     --color-foreground: var(--foreground);
     --color-card: var(--card);
     --color-card-foreground: var(--card-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
     --color-muted: var(--muted);
     --color-muted-foreground: var(--muted-foreground);
     --color-border: var(--border);
     --color-ring: var(--ring);
+}
+
+/* --------------------------------------------------------------------------
+   Animations from modren-and-stunning-hero-section & sign-in components
+   -------------------------------------------------------------------------- */
+
+@property --a {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+@keyframes floo-orb-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes floo-underline-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes floo-button-sweep {
+    0%, 60% {
+        left: -60%;
+    }
+    100% {
+        left: 130%;
+    }
+}
+
+@keyframes floo-caret-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+@keyframes floo-rise {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+}
+
+@keyframes floo-border-rotate {
+    to {
+        --a: 360deg;
+    }
+}
+
+@keyframes fadeSlideIn {
+    to {
+        opacity: 1;
+        filter: blur(0px);
+        transform: translateY(0px);
+    }
+}
+
+@keyframes slideRightIn {
+    to {
+        opacity: 1;
+        filter: blur(0px);
+        transform: translateX(0px);
+    }
+}
+
+@keyframes testimonialIn {
+    to {
+        opacity: 1;
+        filter: blur(0px);
+        transform: translateY(0px) scale(1);
+    }
+}
+
+.animate-orb-spin {
+    animation: floo-orb-spin 22s linear infinite;
+}
+
+.animate-underline-draw {
+    animation: floo-underline-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+}
+
+.animate-button-sweep {
+    animation: floo-button-sweep 3.8s ease-in-out infinite;
+}
+
+.animate-caret-blink {
+    animation: floo-caret-blink 1.05s steps(1) infinite;
+}
+
+.animate-rise {
+    animation: floo-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.border-gradient-animated {
+    padding: 1.5px;
+    background: conic-gradient(from var(--a), rgba(91, 112, 247, 0.15), #78b8f9, #5667ff, #4d2ff9, rgba(91, 112, 247, 0.15));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: floo-border-rotate 4s linear infinite;
+}
+
+.animate-element {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(12px);
+    animation: fadeSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-slide-right {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateX(24px);
+    animation: slideRightIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-testimonial {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(16px) scale(0.96);
+    animation: testimonialIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-delay-100 { animation-delay: 0.1s; }
+.animate-delay-200 { animation-delay: 0.2s; }
+.animate-delay-300 { animation-delay: 0.3s; }
+.animate-delay-400 { animation-delay: 0.4s; }
+.animate-delay-500 { animation-delay: 0.5s; }
+.animate-delay-600 { animation-delay: 0.6s; }
+.animate-delay-700 { animation-delay: 0.7s; }
+.animate-delay-800 { animation-delay: 0.8s; }
+.animate-delay-900 { animation-delay: 0.9s; }
+.animate-delay-1000 { animation-delay: 1.0s; }
+.animate-delay-1200 { animation-delay: 1.2s; }
+.animate-delay-1400 { animation-delay: 1.4s; }
+
+.custom-checkbox {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 0.3rem;
+    accent-color: #1d7347;
+    cursor: pointer;
 }
