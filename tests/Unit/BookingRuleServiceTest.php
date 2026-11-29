@@ -237,4 +237,27 @@ class BookingRuleServiceTest extends TestCase
         $afterStart = Carbon::parse('2026-12-10 14:30:00');
         $this->assertSame(150000, $this->rules->calculateCancellationFee($booking, $afterStart));
     }
+
+        public function test_time_range_parsing_duration_and_server_price_calculation(): void
+    {
+        $room = Room::create([
+            'code' => 'RK-PRC',
+            'name' => 'Ruang Tarif',
+            'capacity' => 6,
+            'facilities' => ['AC'],
+            'hourly_rate' => 100000,
+        ]);
+
+        $this->assertSame('08:30:00', $this->rules->normalizeTime('08:30'));
+        $this->assertNull($this->rules->parseTimeToMinutes('25:00'));
+
+        // Rentang menit valid (90 menit) vs < 60 menit vs format jam tidak valid
+        $this->assertTrue($this->rules->isValidOperatingTimeRange('08:30', '10:00'));
+        $this->assertFalse($this->rules->isValidOperatingTimeRange('10:00', '10:45'));
+        $this->assertFalse($this->rules->isValidOperatingTimeRange('25:00', '26:00'));
+
+        $minutes = $this->rules->calculateDurationMinutes('08:30', '10:00');
+        $this->assertSame(90, $minutes);
+        $this->assertSame(150000, $this->rules->calculateTotalPrice($room, $minutes));
+    }
 }

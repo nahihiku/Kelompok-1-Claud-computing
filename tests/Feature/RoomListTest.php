@@ -54,6 +54,8 @@ class RoomListTest extends TestCase
 
         public function test_inactive_rooms_are_excluded_from_homepage_and_api_list(): void
     {
+        $this->withoutVite();
+        
         Room::create([
             'code' => 'RK-ACT',
             'name' => 'Ruang Aktif',
