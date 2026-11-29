@@ -19,10 +19,15 @@ class HomeController extends Controller
             ->where('status', Booking::STATUS_CONFIRMED)
             ->count();
 
+        $appVersion = (string) config('app.version', 'dev');
+
         return view('home', [
-            'rooms' => $rooms,
-            'activeBookingsCount' => $activeBookingsCount,
-            'appVersion' => config('app.version', 'dev'),
+            'appVersion' => $appVersion,
+            'initialState' => [
+                'appVersion' => $appVersion,
+                'activeBookingsCount' => $activeBookingsCount,
+                'rooms' => $rooms,
+            ],
         ]);
     }
 }

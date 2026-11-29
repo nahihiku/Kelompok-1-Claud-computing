@@ -13,6 +13,7 @@ class RoomListTest extends TestCase
 
     public function test_homepage_renders_ruangkita_and_seeded_rooms(): void
     {
+        $this->withoutVite();
         $this->seed(RoomSeeder::class);
 
         $response = $this->get('/');
