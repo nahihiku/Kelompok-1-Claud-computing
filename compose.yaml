@@ -1,6 +1,6 @@
 services:
   app:
-    image: ${DOCKER_IMAGE:-yourdockerhub/ruangkita}:${IMAGE_TAG:-latest}
+    image: ${DOCKER_IMAGE:-allfridhosaragi/ruangkita}:${IMAGE_TAG:-latest}
     container_name: ruangkita-app
     restart: unless-stopped
     env_file:
