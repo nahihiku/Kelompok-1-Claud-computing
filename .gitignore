@@ -24,3 +24,6 @@ database/*.sqlite-journal
 Homestead.json
 Homestead.yaml
 Thumbs.db
+Alur Pengerjaan/
+*.pdf
+
