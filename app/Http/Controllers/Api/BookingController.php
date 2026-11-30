@@ -4,12 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Room;
 use App\Services\BookingRuleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
@@ -63,63 +60,7 @@ class BookingController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $startTime = $this->rules->normalizeTime($validated['start_time']);
-        $endTime = $this->rules->normalizeTime($validated['end_time']);
-
-        if (! $this->rules->isValidOperatingTimeRange($startTime, $endTime)) {
-            throw ValidationException::withMessages([
-                'start_time' => [
-                    'Booking harus berada dalam jam operasional 08.00-21.00 dengan durasi antara 1 hingga 8 jam.',
-                ],
-            ]);
-        }
-
-        $booking = DB::transaction(function () use ($validated, $startTime, $endTime) {
-            /** @var Room $room */
-            $room = Room::query()->whereKey($validated['room_id'])->lockForUpdate()->firstOrFail();
-
-            if (! $room->is_active) {
-                throw ValidationException::withMessages([
-                    'room_id' => ['Ruang yang dipilih sedang tidak aktif.'],
-                ]);
-            }
-
-            if (! $this->rules->isWithinCapacity($room, (int) $validated['participants_count'])) {
-                throw ValidationException::withMessages([
-                    'participants_count' => [
-                        "Jumlah peserta ({$validated['participants_count']}) melebihi kapasitas maksimal ruang {$room->name} ({$room->capacity} peserta).",
-                    ],
-                ]);
-            }
-
-            if ($this->rules->hasOverlap($room->id, $validated['booking_date'], $startTime, $endTime)) {
-                throw ValidationException::withMessages([
-                    'start_time' => [
-                        "Jadwal {$room->name} pada {$validated['booking_date']} pukul ".substr($startTime, 0, 5).'-'.substr($endTime, 0, 5).' bertabrakan dengan booking lain.',
-                    ],
-                ]);
-            }
-
-            $durationMinutes = $this->rules->calculateDurationMinutes($startTime, $endTime);
-            $durationHours = (int) ceil($durationMinutes / 60);
-            $totalPrice = $this->rules->calculateTotalPrice($room, $durationMinutes);
-
-            return Booking::create([
-                'booking_code' => $this->rules->generateBookingCode($validated['booking_date']),
-                'room_id' => $room->id,
-                'booker_name' => trim($validated['booker_name']),
-                'booker_email' => trim($validated['booker_email']),
-                'booking_date' => $validated['booking_date'],
-                'start_time' => $startTime,
-                'end_time' => $endTime,
-                'duration_hours' => $durationHours,
-                'participants_count' => (int) $validated['participants_count'],
-                'total_price' => $totalPrice,
-                'status' => Booking::STATUS_CONFIRMED,
-                'cancellation_fee' => 0,
-                'notes' => isset($validated['notes']) ? trim((string) $validated['notes']) : null,
-            ]);
-        });
+        $booking = $this->rules->createConfirmedBooking($validated, $request->user()?->id);
 
         return response()->json([
             'message' => 'Booking ruang berhasil dikonfirmasi.',
@@ -129,30 +70,7 @@ class BookingController extends Controller
 
     public function cancel(Booking $booking): JsonResponse
     {
-        $result = DB::transaction(function () use ($booking) {
-            /** @var Booking $locked */
-            $locked = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
-
-            if ($locked->status === Booking::STATUS_CANCELLED) {
-                throw ValidationException::withMessages([
-                    'status' => ['Booking ini sudah dibatalkan sebelumnya.'],
-                ]);
-            }
-
-            $cancelledAt = now();
-            $fee = $this->rules->calculateCancellationFee($locked, $cancelledAt);
-
-            $locked->update([
-                'status' => Booking::STATUS_CANCELLED,
-                'cancelled_at' => $cancelledAt,
-                'cancellation_fee' => $fee,
-            ]);
-
-            return [
-                'booking' => $locked->fresh('room'),
-                'fee' => $fee,
-            ];
-        });
+        $result = $this->rules->cancelConfirmedBooking($booking);
 
         $fee = $result['fee'];
         $message = $fee > 0

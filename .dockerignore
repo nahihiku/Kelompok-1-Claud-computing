@@ -22,4 +22,5 @@ compose.dev.yaml
 README.md
 docs
 *.md
+componen
 bootstrap/cache/*.php

@@ -1,3 +1,12 @@
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  role: "admin" | "user";
+  avatar: string | null;
+  has_google: boolean;
+}
+
 export interface Room {
   id: number;
   code: string;
@@ -14,6 +23,7 @@ export interface Room {
 export interface Booking {
   id: number;
   booking_code: string;
+  user_id?: number | null;
   room_id: number;
   booker_name: string;
   booker_email: string;
@@ -118,6 +128,15 @@ export interface HealthResponse {
   timestamp: string;
 }
 
+export interface InitialAppState {
+  appVersion: string;
+  activeBookingsCount: number;
+  rooms: Room[];
+  authUser: AuthUser | null;
+  googleEnabled: boolean;
+  initialPath?: string;
+}
+
 export interface RoomPayload {
   code: string;
   name: string;
@@ -138,6 +157,16 @@ export interface BookingPayload {
   notes?: string;
 }
 
+export interface MyBookingPayload {
+  room_id: number;
+  booker_name?: string;
+  booking_date: string;
+  start_time: string;
+  end_time: string;
+  participants_count: number;
+  notes?: string;
+}
+
 export class ApiRequestError extends Error {
   status: number;
   fieldErrors: Record<string, string[]>;
@@ -150,12 +179,26 @@ export class ApiRequestError extends Error {
   }
 }
 
+function getCsrfToken(): string {
+  if (typeof document === "undefined") return "";
+  return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? "";
+}
+
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const csrf = getCsrfToken();
+  const method = (options.method ?? "GET").toUpperCase();
+  const extraHeaders: Record<string, string> = {};
+  if (csrf && method !== "GET" && method !== "HEAD") {
+    extraHeaders["X-CSRF-TOKEN"] = csrf;
+  }
+
   const response = await fetch(url, {
+    credentials: "same-origin",
     ...options,
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
+      ...extraHeaders,
       ...(options.headers ?? {}),
     },
   });
@@ -184,10 +227,9 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  // Public & health
   getHealth: () => request<HealthResponse>("/health"),
-
   getDashboard: () => request<DashboardResponse>("/api/dashboard"),
-
   getRooms: (params?: { includeInactive?: boolean; search?: string }) => {
     const qs = new URLSearchParams();
     if (params?.includeInactive) qs.set("include_inactive", "1");
@@ -195,27 +237,59 @@ export const api = {
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return request<{ data: Room[] }>(`/api/rooms${suffix}`);
   },
+  getAvailability: (roomId: number, date: string) =>
+    request<AvailabilityResponse>(`/api/rooms/${roomId}/availability?date=${encodeURIComponent(date)}`),
+  getCalendar: (month: string, roomId?: number) => {
+    const qs = new URLSearchParams({ month });
+    if (roomId) qs.set("room_id", String(roomId));
+    return request<CalendarResponse>(`/api/calendar?${qs.toString()}`);
+  },
 
-  createRoom: (payload: RoomPayload) =>
-    request<{ message: string; data: Room }>("/api/rooms", {
+  // Auth
+  me: () => request<{ user: AuthUser | null; google_enabled: boolean }>("/auth/me"),
+  login: (payload: { email: string; password: string; remember?: boolean }) =>
+    request<{ message: string; user: AuthUser }>("/auth/login", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  register: (payload: { name: string; email: string; password: string; password_confirmation: string }) =>
+    request<{ message: string; user: AuthUser }>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  logout: () =>
+    request<{ message: string }>("/auth/logout", {
+      method: "POST",
+    }),
 
+  // User Portal (session-authenticated, scoped to own bookings)
+  getMyBookings: () => request<{ data: Booking[] }>("/my/bookings"),
+  createMyBooking: (payload: MyBookingPayload) =>
+    request<{ message: string; data: Booking }>("/my/bookings", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  cancelMyBooking: (id: number) =>
+    request<{ message: string; fee_applied: boolean; cancellation_fee: number; data: Booking }>(
+      `/my/bookings/${id}/cancel`,
+      { method: "POST" }
+    ),
+
+  // Admin Portal (role: admin)
+  createRoom: (payload: RoomPayload) =>
+    request<{ message: string; data: Room }>("/admin/rooms", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   updateRoom: (id: number, payload: Partial<RoomPayload>) =>
-    request<{ message: string; data: Room }>(`/api/rooms/${id}`, {
+    request<{ message: string; data: Room }>(`/admin/rooms/${id}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
-
   deleteRoom: (id: number) =>
-    request<{ message: string }>(`/api/rooms/${id}`, {
+    request<{ message: string }>(`/admin/rooms/${id}`, {
       method: "DELETE",
     }),
-
-  getAvailability: (roomId: number, date: string) =>
-    request<AvailabilityResponse>(`/api/rooms/${roomId}/availability?date=${encodeURIComponent(date)}`),
-
   getBookings: (params?: { date?: string; roomId?: number; status?: string; search?: string }) => {
     const qs = new URLSearchParams();
     if (params?.date) qs.set("date", params.date);
@@ -223,26 +297,18 @@ export const api = {
     if (params?.status) qs.set("status", params.status);
     if (params?.search) qs.set("search", params.search);
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
-    return request<{ data: Booking[] }>(`/api/bookings${suffix}`);
+    return request<{ data: Booking[] }>(`/admin/bookings${suffix}`);
   },
-
   createBooking: (payload: BookingPayload) =>
-    request<{ message: string; data: Booking }>("/api/bookings", {
+    request<{ message: string; data: Booking }>("/admin/bookings", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-
   cancelBooking: (id: number) =>
     request<{ message: string; fee_applied: boolean; cancellation_fee: number; data: Booking }>(
-      `/api/bookings/${id}/cancel`,
+      `/admin/bookings/${id}/cancel`,
       { method: "POST" }
     ),
-
-  getCalendar: (month: string, roomId?: number) => {
-    const qs = new URLSearchParams({ month });
-    if (roomId) qs.set("room_id", String(roomId));
-    return request<CalendarResponse>(`/api/calendar?${qs.toString()}`);
-  },
 };
 
 export function formatRupiah(amount: number): string {

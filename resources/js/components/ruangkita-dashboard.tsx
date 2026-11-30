@@ -38,6 +38,8 @@ import {
   Database,
   DoorOpen,
   Ellipsis,
+  Home,
+  LogOut,
   Moon,
   Palette,
   Pencil,
@@ -78,9 +80,13 @@ type SetTab = "look" | "rules" | "health";
 export interface RuangKitaDashboardProps {
   workspaceName?: string;
   userName?: string;
+  userEmail?: string;
   appVersion?: string;
   accent?: string;
   theme?: Theme;
+  initialRoomId?: number;
+  onGoLanding?: () => void;
+  onLogout?: () => void;
 }
 
 interface BookingPrefill {
@@ -2473,14 +2479,18 @@ function ActivityTray({
 export default function RuangKitaDashboard({
   workspaceName = "RuangKita",
   userName = "Muh Naufal",
+  userEmail = "admin@ruangkita.local",
   appVersion = "dev",
   accent: initialAccent = "#1d7347",
   theme: initialTheme = "light",
+  initialRoomId,
+  onGoLanding,
+  onLogout,
 }: RuangKitaDashboardProps) {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [accent, setAccent] = useState(initialAccent);
   const [weekStart, setWeekStart] = useState<0 | 1>(1);
-  const [view, setView] = useState<View>("dashboard");
+  const [view, setView] = useState<View>(initialRoomId ? "bookings" : "dashboard");
   const [query, setQuery] = useState("");
   const [tray, setTray] = useState(false);
 
@@ -2491,7 +2501,7 @@ export default function RuangKitaDashboard({
   const [healthLoading, setHealthLoading] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
 
-  const [selectedRoomId, setSelectedRoomId] = useState<number>(0);
+  const [selectedRoomId, setSelectedRoomId] = useState<number>(initialRoomId ?? 0);
   const [selectedDate, setSelectedDate] = useState<string>(() => isoDate(noon()));
 
   const [roomModal, setRoomModal] = useState<{ open: boolean; room: Room | null }>({ open: false, room: null });
@@ -2669,9 +2679,33 @@ export default function RuangKitaDashboard({
                   <Avatar name={userName} tint="#f4c9b4" size={44} />
                   <span className="hidden xl:grid">
                     <span className="max-w-[180px] truncate text-[15px] font-medium leading-tight">{userName}</span>
-                    <span className="max-w-[180px] truncate text-[12.5px] text-muted-foreground">Kelompok 1 · K10</span>
+                    <span className="max-w-[180px] truncate text-[12.5px] text-muted-foreground">{userEmail} · Admin</span>
                   </span>
                 </button>
+
+                {onGoLanding ? (
+                  <button
+                    type="button"
+                    onClick={onGoLanding}
+                    title="Lihat Landing Page"
+                    aria-label="Lihat Landing Page"
+                    className="fy-focus grid h-11 w-11 place-items-center rounded-full bg-card text-foreground sm:h-12 sm:w-12"
+                  >
+                    <Home className="h-5 w-5" strokeWidth={1.8} />
+                  </button>
+                ) : null}
+
+                {onLogout ? (
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    title="Keluar"
+                    aria-label="Keluar dari akun"
+                    className="fy-focus grid h-11 w-11 place-items-center rounded-full bg-[var(--fy-rose-bg)] text-[var(--fy-rose)] sm:h-12 sm:w-12"
+                  >
+                    <LogOut className="h-5 w-5" strokeWidth={1.8} />
+                  </button>
+                ) : null}
               </div>
             </motion.header>
 

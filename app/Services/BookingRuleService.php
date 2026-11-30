@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\Room;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Layanan aturan bisnis inti RuangKita (Studi Kasus K10).
@@ -183,5 +185,106 @@ class BookingRuleService
         } while (Booking::where('booking_code', $code)->exists());
 
         return $code;
+    }
+
+    /**
+     * Memvalidasi aturan bisnis K10 secara atomik dan menyimpan booking baru.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    public function createConfirmedBooking(array $validated, ?int $userId = null): Booking
+    {
+        $startTime = $this->normalizeTime((string) $validated['start_time']);
+        $endTime = $this->normalizeTime((string) $validated['end_time']);
+
+        if (! $this->isValidOperatingTimeRange($startTime, $endTime)) {
+            throw ValidationException::withMessages([
+                'start_time' => [
+                    'Booking harus berada dalam jam operasional 08.00-21.00 dengan durasi antara 1 hingga 8 jam.',
+                ],
+            ]);
+        }
+
+        return DB::transaction(function () use ($validated, $startTime, $endTime, $userId) {
+            /** @var Room $room */
+            $room = Room::query()->whereKey($validated['room_id'])->lockForUpdate()->firstOrFail();
+
+            if (! $room->is_active) {
+                throw ValidationException::withMessages([
+                    'room_id' => ['Ruang yang dipilih sedang tidak aktif.'],
+                ]);
+            }
+
+            $participantsCount = (int) $validated['participants_count'];
+            if (! $this->isWithinCapacity($room, $participantsCount)) {
+                throw ValidationException::withMessages([
+                    'participants_count' => [
+                        "Jumlah peserta ({$participantsCount}) melebihi kapasitas maksimal ruang {$room->name} ({$room->capacity} peserta).",
+                    ],
+                ]);
+            }
+
+            if ($this->hasOverlap($room->id, (string) $validated['booking_date'], $startTime, $endTime)) {
+                throw ValidationException::withMessages([
+                    'start_time' => [
+                        "Jadwal {$room->name} pada {$validated['booking_date']} pukul ".substr($startTime, 0, 5).'-'.substr($endTime, 0, 5).' bertabrakan dengan booking lain.',
+                    ],
+                ]);
+            }
+
+            $durationMinutes = $this->calculateDurationMinutes($startTime, $endTime);
+            $durationHours = (int) ceil($durationMinutes / 60);
+            $totalPrice = $this->calculateTotalPrice($room, $durationMinutes);
+
+            return Booking::create([
+                'booking_code' => $this->generateBookingCode((string) $validated['booking_date']),
+                'user_id' => $userId,
+                'room_id' => $room->id,
+                'booker_name' => trim((string) $validated['booker_name']),
+                'booker_email' => trim((string) $validated['booker_email']),
+                'booking_date' => $validated['booking_date'],
+                'start_time' => $startTime,
+                'end_time' => $endTime,
+                'duration_hours' => $durationHours,
+                'participants_count' => $participantsCount,
+                'total_price' => $totalPrice,
+                'status' => Booking::STATUS_CONFIRMED,
+                'cancellation_fee' => 0,
+                'notes' => isset($validated['notes']) ? trim((string) $validated['notes']) : null,
+            ]);
+        });
+    }
+
+    /**
+     * Membatalkan booking aktif secara atomik dan menghitung denda 50% bila < 2 jam.
+     *
+     * @return array{booking: Booking, fee: int}
+     */
+    public function cancelConfirmedBooking(Booking $booking): array
+    {
+        return DB::transaction(function () use ($booking) {
+            /** @var Booking $locked */
+            $locked = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === Booking::STATUS_CANCELLED) {
+                throw ValidationException::withMessages([
+                    'status' => ['Booking ini sudah dibatalkan sebelumnya.'],
+                ]);
+            }
+
+            $cancelledAt = now();
+            $fee = $this->calculateCancellationFee($locked, $cancelledAt);
+
+            $locked->update([
+                'status' => Booking::STATUS_CANCELLED,
+                'cancelled_at' => $cancelledAt,
+                'cancellation_fee' => $fee,
+            ]);
+
+            return [
+                'booking' => $locked->fresh('room'),
+                'fee' => $fee,
+            ];
+        });
     }
 }
