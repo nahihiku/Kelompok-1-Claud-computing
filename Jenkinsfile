@@ -195,11 +195,12 @@ pipeline {
                             for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
                                 try {
                                     $res = Invoke-RestMethod -Uri $env:HEALTH_URL -TimeoutSec 5 -ErrorAction Stop
+                                    $json = $res | ConvertTo-Json -Compress
                                     Write-Host ""
-                                    Write-Host "Smoke test PASSED on attempt $attempt: $($res | ConvertTo-Json -Compress)"
+                                    Write-Host "Smoke test PASSED on attempt ${attempt}: ${json}"
                                     exit 0
                                 } catch {
-                                    Write-Host "Attempt $attempt/$maxAttempts failed. Waiting 3s..."
+                                    Write-Host "Attempt ${attempt}/${maxAttempts} failed. Waiting 3s..."
                                     Start-Sleep -Seconds 3
                                 }
                             }
