@@ -146,8 +146,8 @@ pipeline {
                         if (isUnix()) {
                             sh '''
                                 cp "$ENV_FILE" .env
-                                DOCKER_IMAGE="${IMAGE}" IMAGE_TAG="${TAG}" APP_VERSION="${TAG}" docker compose pull app
-                                DOCKER_IMAGE="${IMAGE}" IMAGE_TAG="${TAG}" APP_VERSION="${TAG}" docker compose up -d
+                                DOCKER_IMAGE="${IMAGE}" IMAGE_TAG="${TAG}" APP_VERSION="${TAG}" docker compose -p ruangkita pull app
+                                DOCKER_IMAGE="${IMAGE}" IMAGE_TAG="${TAG}" APP_VERSION="${TAG}" docker compose -p ruangkita up -d
                             '''
                         } else {
                             powershell '''
@@ -156,9 +156,9 @@ pipeline {
                                 $env:DOCKER_IMAGE = $env:IMAGE
                                 $env:IMAGE_TAG = $env:TAG
                                 $env:APP_VERSION = $env:TAG
-                                docker compose pull app
+                                docker compose -p ruangkita pull app
                                 if ($LASTEXITCODE -ne 0) { throw "docker compose pull app gagal." }
-                                docker compose up -d
+                                docker compose -p ruangkita up -d
                                 if ($LASTEXITCODE -ne 0) { throw "docker compose up -d gagal." }
                             '''
                         }
@@ -227,8 +227,8 @@ pipeline {
                         if (isUnix()) {
                             sh '''
                                 cp "$ENV_FILE" .env
-                                DOCKER_IMAGE="${IMAGE}" IMAGE_TAG="${PREVIOUS_TAG}" APP_VERSION="${PREVIOUS_TAG}" docker compose pull app
-                                DOCKER_IMAGE="${IMAGE}" IMAGE_TAG="${PREVIOUS_TAG}" APP_VERSION="${PREVIOUS_TAG}" docker compose up -d
+                                DOCKER_IMAGE="${IMAGE}" IMAGE_TAG="${PREVIOUS_TAG}" APP_VERSION="${PREVIOUS_TAG}" docker compose -p ruangkita pull app
+                                DOCKER_IMAGE="${IMAGE}" IMAGE_TAG="${PREVIOUS_TAG}" APP_VERSION="${PREVIOUS_TAG}" docker compose -p ruangkita up -d
                                 sleep 10
                                 echo "Verifying /health after rollback:"
                                 curl -fsS "${HEALTH_URL}"
@@ -242,9 +242,9 @@ pipeline {
                                 $env:DOCKER_IMAGE = $env:IMAGE
                                 $env:IMAGE_TAG = $env:PREVIOUS_TAG
                                 $env:APP_VERSION = $env:PREVIOUS_TAG
-                                docker compose pull app
+                                docker compose -p ruangkita pull app
                                 if ($LASTEXITCODE -ne 0) { throw "Rollback pull gagal." }
-                                docker compose up -d
+                                docker compose -p ruangkita up -d
                                 if ($LASTEXITCODE -ne 0) { throw "Rollback up -d gagal." }
                                 Start-Sleep -Seconds 10
                                 Write-Host "Verifying /health after rollback:"

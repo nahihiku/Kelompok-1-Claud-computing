@@ -1,3 +1,5 @@
+name: ruangkita
+
 services:
   app:
     image: ${DOCKER_IMAGE:-allfridhosaragi/ruangkita}:${IMAGE_TAG:-latest}
