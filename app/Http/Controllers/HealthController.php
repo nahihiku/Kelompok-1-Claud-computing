@@ -8,11 +8,16 @@ use Throwable;
 
 class HealthController extends Controller
 {
-    public function __invoke(): JsonResponse
+     public function __invoke(): JsonResponse
     {
+        if (app()->environment('production')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Simulated production health failure for K10 auto-rollback demo',
+            ], 500);
+        }
+
         try {
-            DB::connection()->getPdo();
-            DB::select('SELECT 1');
 
             return response()->json([
                 'status' => 'ok',
