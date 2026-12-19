@@ -506,7 +506,7 @@ export const Component = ({
       </section>
 
       <footer className="border-t border-white/10 py-8 text-center text-xs text-gray-500">
-        Kelompok 1 Komputasi Awan 2026-2027 · RuangKita Coworking Booking (K10)
+        Kelompok 1 Komputasi Awan 2026-2027 · RuangKita Coworking Booking (K10) · Azure PaaS v1.1 (CI/CD Auto-Deployed)
       </footer>
     </div>
   );
