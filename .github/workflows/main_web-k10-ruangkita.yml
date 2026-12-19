@@ -1,0 +1,100 @@
+name: Build and deploy RuangKita PaaS to Azure Web App (web-k10-ruangkita)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo, pdo_mysql, pdo_sqlite, bcmath, zip, curl
+          coverage: none
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Composer dependencies and run automated tests
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          cp .env.example .env
+          sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/' .env
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          php artisan key:generate --force --no-interaction
+          php artisan test --colors=never
+          rm -f .env
+
+      - name: Install production Composer dependencies (no-dev)
+        run: |
+          rm -rf vendor
+          composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+
+      - name: Build frontend assets with Vite
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package production artifact
+        run: |
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          chmod +x azure/startup.sh
+          rm -rf node_modules tests .git .github docker Jenkinsfile compose.yaml compose.dev.yaml Dockerfile database/*.sqlite
+          zip -qr /tmp/release.zip .
+          mv /tmp/release.zip ./release.zip
+          ls -lh release.zip
+
+      - name: Upload artifact for deployment job
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-app
+          path: release.zip
+          retention-days: 1
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    environment:
+      name: 'Production'
+      url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
+
+    steps:
+      - name: Download artifact from build job
+        uses: actions/download-artifact@v4
+        with:
+          name: php-app
+
+      - name: Deploy to Azure Web App (web-k10-ruangkita)
+        id: deploy-to-webapp
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'web-k10-ruangkita'
+          slot-name: 'Production'
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: release.zip
+
+      - name: Verify live /health endpoint
+        run: |
+          for i in $(seq 1 12); do
+            STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" https://web-k10-ruangkita.azurewebsites.net/health || echo "000")
+            echo "Attempt $i: HTTP $STATUS -> $(cat /tmp/health.json 2>/dev/null || true)"
+            if [ "$STATUS" = "200" ]; then
+              echo "Health check passed!"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Health check did not return 200 after retries."
+          exit 1
