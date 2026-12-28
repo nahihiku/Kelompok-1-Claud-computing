@@ -89,7 +89,7 @@ jobs:
       - name: Verify live staging /health endpoint
         run: |
           for i in $(seq 1 12); do
-            STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" https://web-k10-ruangkita-staging.azurewebsites.net/health || echo "000")
+            STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" https://web-k10-ruangkita-staging-egf0decub7dybycn.centralindia-01.azurewebsites.net/health || echo "000")
             echo "Attempt $i: HTTP $STATUS -> $(cat /tmp/health.json 2>/dev/null || true)"
             if [ "$STATUS" = "200" ]; then
               echo "Staging health check passed!"
