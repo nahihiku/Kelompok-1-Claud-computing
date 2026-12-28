@@ -299,9 +299,9 @@ export const Component = ({
 
         {/* Hero main */}
         <main className="relative z-[5] px-5 pb-28 pt-[54px] text-center sm:pt-[76px]">
-          <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium text-gray-300">
+          <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-medium text-emerald-200">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            Coworking Space K10 · Jam Operasional 08.00 - 21.00 WIB · Build {appVersion}
+            RuangKita v1.2 · Jam Operasional 08.00 - 21.00 WIB · Build {appVersion}
           </div>
 
           <h1 className="animate-rise text-[clamp(40px,6vw,78px)] font-bold leading-[1.02] tracking-[-0.04em] text-white">
@@ -506,7 +506,7 @@ export const Component = ({
       </section>
 
       <footer className="border-t border-white/10 py-8 text-center text-xs text-gray-500">
-        Kelompok 1 Komputasi Awan 2026-2027 · RuangKita Coworking Booking (K10) · Azure PaaS v1.1 (CI/CD Auto-Deployed)
+        Kelompok 1 Komputasi Awan 2026-2027 · RuangKita Coworking Booking (K10) · Azure PaaS v1.2 (Staging → Production Verified)
       </footer>
     </div>
   );
